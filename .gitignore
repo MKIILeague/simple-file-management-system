@@ -1,0 +1,3 @@
+node_modules/
+/backend/notes.db
+/backend/notes.db-*
