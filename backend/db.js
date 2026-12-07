@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
-// Resolve the database relative to this file so the launch directory does not matter.
-const databasePath = fileURLToPath(new URL('./notes.db', import.meta.url));
-const db = new Database(databasePath);
+// Keep the default beside this module and let Docker place it on a volume.
+const databasePath = process.env.SQLITE_PATH || fileURLToPath(new URL('./notes.db', import.meta.url));
+const db = new DatabaseSync(databasePath);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS notes (

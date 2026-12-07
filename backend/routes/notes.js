@@ -18,6 +18,8 @@ const updateNote = db.prepare(`
   WHERE id = @id
   RETURNING *
 `);
+insertNote.setAllowBareNamedParameters(true);
+updateNote.setAllowBareNamedParameters(true);
 const deleteNote = db.prepare('DELETE FROM notes WHERE id = ?');
 
 router.param('id', (req, res, next, value) => {

@@ -20,7 +20,7 @@ const noteToDelete = ref(null);
 const editor = useTemplateRef('editor');
 const listHeading = useTemplateRef('listHeading');
 const searchInput = useTemplateRef('searchInput');
-const editorDisabled = computed(() => loading.value || Boolean(loadError.value) || saving.value);
+const saveDisabled = computed(() => loading.value || Boolean(loadError.value) || saving.value);
 const searchTerm = computed(() => search.value.trim().toLowerCase());
 const visibleNotes = computed(() => {
   const term = searchTerm.value;
@@ -69,7 +69,7 @@ async function startEditing(note) {
 }
 
 async function saveNote(note) {
-  if (editorDisabled.value) return;
+  if (saveDisabled.value) return;
 
   const id = editingNote.value?.id;
   saving.value = true;
@@ -134,7 +134,7 @@ onMounted(loadNotes);
         </span>
         Notes
       </div>
-      <button class="button button-secondary" type="button" :disabled="editorDisabled" @click="newNote">
+      <button class="button button-secondary" type="button" :disabled="saving" @click="newNote">
         <span class="mr-2 text-lg leading-none text-accent" aria-hidden="true">+</span> New note
       </button>
     </div>
@@ -167,12 +167,13 @@ onMounted(loadNotes);
       <p v-if="loading" class="rounded-2xl border border-line bg-white p-6 text-muted" role="status">Loading notes…</p>
       <div v-else-if="loadError" class="rounded-2xl border border-red-200 bg-white p-6">
         <p class="text-red-800" role="alert">{{ loadError }}</p>
+        <p class="mt-2 text-sm text-muted">You can draft a note while you reconnect. Select Try again to re-enable saving.</p>
         <button class="button button-secondary mt-4" type="button" @click="loadNotes">Try again</button>
       </div>
       <div v-else-if="!notes.length" class="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center">
         <h2 class="font-semibold">No notes yet</h2>
         <p class="mt-1 text-sm text-muted">Keep track of ideas, reminders, and to-dos in one place.</p>
-        <button class="button button-primary mt-5" type="button" :disabled="editorDisabled" @click="newNote">
+        <button class="button button-primary mt-5" type="button" :disabled="saving" @click="newNote">
           Create your first note
         </button>
       </div>
@@ -191,7 +192,7 @@ onMounted(loadNotes);
     <NoteForm
       ref="editor"
       :note="editingNote"
-      :disabled="editorDisabled"
+      :save-disabled="saveDisabled"
       :saving="saving"
       :error="saveError"
       :save="saveNote"

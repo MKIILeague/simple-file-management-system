@@ -3,7 +3,7 @@ import { ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps({
   note: { type: Object, default: null },
-  disabled: { type: Boolean, default: false },
+  saveDisabled: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
   error: { type: String, default: '' },
   save: { type: Function, required: true },
@@ -26,7 +26,7 @@ function focusTitle() {
 }
 
 async function submit() {
-  if (props.disabled || !title.value.trim() || !content.value.trim()) return;
+  if (props.saveDisabled || !title.value.trim() || !content.value.trim()) return;
   const saved = await props.save({ title: title.value.trim(), content: content.value });
   if (saved) reset();
 }
@@ -40,15 +40,15 @@ defineExpose({ focusTitle });
     <form class="mt-5 space-y-4" :aria-busy="saving" @submit.prevent="submit">
       <div>
         <label for="note-title" class="mb-2 block text-sm font-semibold">Title</label>
-        <input id="note-title" ref="titleInput" v-model="title" class="field" type="text" placeholder="Give your note a title" :disabled="disabled" required />
+        <input id="note-title" ref="titleInput" v-model="title" class="field" type="text" placeholder="Give your note a title" :disabled="saving" required />
       </div>
       <div>
         <label for="note-content" class="mb-2 block text-sm font-semibold">Content</label>
-        <textarea id="note-content" v-model="content" class="field min-h-36 resize-y" rows="5" placeholder="Write your note here…" :disabled="disabled" required></textarea>
+        <textarea id="note-content" v-model="content" class="field min-h-36 resize-y" rows="5" placeholder="Write your note here…" :disabled="saving" required></textarea>
       </div>
       <p v-if="error" class="text-sm text-red-800" role="alert">{{ error }}</p>
       <div class="flex flex-wrap gap-2">
-        <button class="button button-primary" type="submit" :disabled="disabled || !title.trim() || !content.trim()">
+        <button class="button button-primary" type="submit" :disabled="saveDisabled || !title.trim() || !content.trim()">
           {{ saving ? 'Saving…' : note ? 'Save changes' : 'Create note' }}
         </button>
         <button v-if="note" class="button button-secondary" type="button" :disabled="saving" @click="$emit('cancel')">Cancel</button>
