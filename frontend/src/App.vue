@@ -3,9 +3,12 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import DeleteModal from './components/DeleteModal.vue';
 import NoteCard from './components/NoteCard.vue';
 import NoteForm from './components/NoteForm.vue';
+import ToastNotification from './components/ToastNotification.vue';
 import { createNote, deleteNote, getNotes, updateNote } from './services/api.js';
 
 const notes = ref([]);
+const search = ref('');
+const toast = ref(null);
 const loading = ref(true);
 const loadError = ref('');
 const saveError = ref('');
@@ -16,7 +19,22 @@ const editingNote = ref(null);
 const noteToDelete = ref(null);
 const editor = useTemplateRef('editor');
 const listHeading = useTemplateRef('listHeading');
+const searchInput = useTemplateRef('searchInput');
 const editorDisabled = computed(() => loading.value || Boolean(loadError.value) || saving.value);
+const searchTerm = computed(() => search.value.trim().toLowerCase());
+const visibleNotes = computed(() => {
+  const term = searchTerm.value;
+  if (!term) return notes.value;
+
+  return notes.value.filter(({ title, content }) =>
+    title.toLowerCase().includes(term) || content.toLowerCase().includes(term),
+  );
+});
+
+function clearSearch() {
+  search.value = '';
+  searchInput.value?.focus();
+}
 
 async function loadNotes() {
   loading.value = true;
@@ -34,6 +52,7 @@ async function loadNotes() {
 function cancelEdit() {
   editingNote.value = null;
   saveError.value = '';
+  if (toast.value?.type === 'error') toast.value = null;
 }
 
 async function newNote() {
@@ -43,7 +62,7 @@ async function newNote() {
 }
 
 async function startEditing(note) {
-  saveError.value = '';
+  cancelEdit();
   editingNote.value = note;
   await nextTick();
   editor.value?.focusTitle();
@@ -55,14 +74,18 @@ async function saveNote(note) {
   const id = editingNote.value?.id;
   saving.value = true;
   saveError.value = '';
+  if (toast.value?.type === 'error') toast.value = null;
 
   try {
     const saved = id === undefined ? await createNote(note) : await updateNote(id, note);
     notes.value = [saved, ...notes.value.filter((item) => item.id !== saved.id)];
+    if (id === undefined) search.value = '';
     cancelEdit();
+    toast.value = { type: 'success', message: 'Note saved' };
     return true;
   } catch (error) {
     saveError.value = error.message;
+    toast.value = { type: 'error', message: 'Could not save the note' };
   } finally {
     saving.value = false;
   }
@@ -84,7 +107,9 @@ async function removeNote() {
     await deleteNote(id);
     if (editingNote.value?.id === id) cancelEdit();
     notes.value = notes.value.filter((note) => note.id !== id);
+    if (!notes.value.length) search.value = '';
     noteToDelete.value = null;
+    toast.value = { type: 'success', message: 'Note deleted' };
     await nextTick();
     listHeading.value?.focus();
   } catch (error) {
@@ -122,8 +147,21 @@ onMounted(loadNotes);
           Your notes
         </h1>
         <p v-if="!loading && !loadError" class="text-sm tabular-nums text-muted" role="status">
-          {{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }}
+          <template v-if="searchTerm">{{ visibleNotes.length }} of {{ notes.length }} notes</template>
+          <template v-else>{{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }}</template>
         </p>
+      </div>
+
+      <div v-if="!loading && !loadError && notes.length" class="mb-5">
+        <label for="note-search" class="mb-2 block text-sm font-semibold">Search notes</label>
+        <input
+          id="note-search"
+          ref="searchInput"
+          v-model="search"
+          class="field"
+          type="search"
+          placeholder="Search by title or content"
+        />
       </div>
 
       <p v-if="loading" class="rounded-2xl border border-line bg-white p-6 text-muted" role="status">Loading notes…</p>
@@ -132,11 +170,19 @@ onMounted(loadNotes);
         <button class="button button-secondary mt-4" type="button" @click="loadNotes">Try again</button>
       </div>
       <div v-else-if="!notes.length" class="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center">
-        <p class="font-semibold">No notes yet</p>
-        <p class="mt-1 text-sm text-muted">Create a note to get started.</p>
+        <h2 class="font-semibold">No notes yet</h2>
+        <p class="mt-1 text-sm text-muted">Keep track of ideas, reminders, and to-dos in one place.</p>
+        <button class="button button-primary mt-5" type="button" :disabled="editorDisabled" @click="newNote">
+          Create your first note
+        </button>
+      </div>
+      <div v-else-if="!visibleNotes.length" class="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center">
+        <h2 class="font-semibold">No matching notes</h2>
+        <p class="mt-1 text-sm text-muted">Try a different word or clear your search.</p>
+        <button class="button button-secondary mt-5" type="button" @click="clearSearch">Clear search</button>
       </div>
       <ul v-else class="grid gap-4 sm:grid-cols-2" aria-label="Notes">
-        <li v-for="note in notes" :key="note.id" class="min-w-0">
+        <li v-for="note in visibleNotes" :key="note.id" class="min-w-0">
           <NoteCard :note="note" :disabled="saving" @edit="startEditing(note)" @delete="confirmDelete(note)" />
         </li>
       </ul>
@@ -161,4 +207,5 @@ onMounted(loadNotes);
       @confirm="removeNote"
     />
   </main>
+  <ToastNotification :notification="toast" @dismiss="toast = null" />
 </template>
