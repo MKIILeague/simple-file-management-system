@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --color-paper: #f8f8f5;
+  --color-ink: #252321;
+  --color-muted: #635f59;
+  --color-line: #e6e3dd;
+  --color-accent: #56429a;
+  --color-accent-dark: #45337f;
+  --color-accent-light: #efebfa;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  button:enabled {
+    @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-primary {
+    @apply bg-accent text-white enabled:hover:bg-accent-dark;
+  }
+
+  .button-secondary {
+    @apply border border-line bg-white text-ink enabled:hover:bg-paper;
+  }
+
+  .button-danger {
+    @apply bg-red-700 text-white enabled:hover:bg-red-800;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-line bg-white px-3.5 py-3 text-base text-ink placeholder:text-muted disabled:opacity-60;
+  }
+}
